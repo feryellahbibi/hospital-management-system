@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des patients{% endblock %}
+{% block page_title %}<i class="bi bi-people me-2"></i>Gestion des patients{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="input-group" style="max-width: 300px;">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Rechercher un patient...">
+                </div>
+                <div>
+                    <a href="{{ url_for('ajouter_patient') }}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i> Nouveau patient
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if patients %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="text-nowrap">N° Dossier</th>
+                                    <th>Patient</th>
+                                    <th>Date de naissance</th>
+                                    <th>Téléphone</th>
+                                    <th>Groupe sanguin</th>
+                                    <th>Dernière consultation</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for patient in patients %}
+                                <tr>
+                                    <td class="text-muted">#{{ "%04d"|format(patient.id) }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-sm me-3">
+                                                <div class="avatar-title bg-soft-primary text-primary rounded-circle">
+                                                    {{ patient.prenom[0]|upper }}{{ patient.nom[0]|upper }}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">{{ patient.prenom }} {{ patient.nom }}</h6>
+                                                <small class="text-muted">{{ patient.genre|default('Non spécifié') }} • {{ patient.age }} ans</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {{ patient.date_naissance|datetimeformat('dd/MM/yyyy') }}
+                                        <div class="text-muted small">{{ patient.lieu_naissance|default('') }}</div>
+                                    </td>
+                                    <td>
+                                        {% if patient.telephone %}
+                                            <a href="tel:{{ patient.telephone }}" class="text-decoration-none">
+                                                <i class="bi bi-telephone me-1"></i> {{ patient.telephone }}
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">Non renseigné</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if patient.groupe_sanguin %}
+                                            <span class="badge bg-soft-danger">{{ patient.groupe_sanguin }}</span>
+                                        {% else %}
+                                            <span class="badge bg-light text-muted">Non spécifié</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if patient.derniere_consultation %}
+                                            {{ patient.derniere_consultation|datetimeformat('dd/MM/yyyy') }}
+                                            <div class="text-muted small">{{ patient.dernier_medecin or '' }}</div>
+                                        {% else %}
+                                            <span class="text-muted">Aucune consultation</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="btn-group">
+                                            <a href="{{ url_for('details_patient', patient_id=patient.id) }}" 
+                                               class="btn btn-sm btn-outline-primary"
+                                               data-bs-toggle="tooltip" 
+                                               title="Voir le dossier">
+                                                <i class="bi bi-file-earmark-text"></i>
+                                            </a>
+                                            <a href="{{ url_for('modifier_patient', patient_id=patient.id) }}" 
+                                               class="btn btn-sm btn-outline-secondary"
+                                               data-bs-toggle="tooltip" 
+                                               title="Modifier">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#deleteModal"
+                                                    data-patient-id="{{ patient.id }}"
+                                                    data-patient-name="{{ patient.prenom }} {{ patient.nom }}"
+                                                    data-bs-toggle="tooltip" 
+                                                    title="Archiver">
+                                                <i class="bi bi-archive"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if pagination.pages > 1 %}
+                    <div class="card-footer d-flex justify-content-between align-items-center">
+                        <div class="text-muted small">
+                            Affichage de <span class="fw-bold">{{ patients|length }}</span> sur <span class="fw-bold">{{ pagination.total }}</span> patients
+                        </div>
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+                                    <a class="page-link" 
+                                       href="{{ url_for('patients', page=pagination.prev_num) if pagination.has_prev else '#' }}" 
+                                       aria-label="Précédent">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </a>
+                                </li>
+                                
+                                {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+                                    {% if page_num %}
+                                        <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                                            <a class="page-link" href="{{ url_for('patients', page=page_num) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    {% endif %}
+                                {% endfor %}
+                                
+                                <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+                                    <a class="page-link" 
+                                       href="{{ url_for('patients', page=pagination.next_num) if pagination.has_next else '#' }}" 
+                                       aria-label="Suivant">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center p-5">
+                        <div class="mb-3">
+                            <i class="bi bi-people fs-1 text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">Aucun patient enregistré</h5>
+                        <p class="text-muted">Commencez par ajouter un nouveau patient</p>
+                        <a href="{{ url_for('ajouter_patient') }}" class="btn btn-primary mt-2">
+                            <i class="bi bi-plus-lg me-1"></i> Ajouter un patient
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de confirmation de suppression -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Archiver le patient</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir archiver le dossier de <strong id="patientName"></strong> ?</p>
+                <div class="alert alert-warning mb-0">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    Le patient ne sera pas supprimé mais marqué comme inactif. Cette action est réversible.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Annuler</button>
+                <form id="archiveForm" method="POST" action="">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-archive me-1"></i> Archiver
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialisation des tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    // Gestion de la modal de suppression
+    var deleteModal = document.getElementById('deleteModal');
+    if (deleteModal) {
+        deleteModal.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            var patientId = button.getAttribute('data-patient-id');
+            var patientName = button.getAttribute('data-patient-name');
+            
+            var patientNameElement = deleteModal.querySelector('#patientName');
+            var archiveForm = deleteModal.querySelector('#archiveForm');
+            
+            patientNameElement.textContent = patientName;
+            archiveForm.action = "{{ url_for('archiver_patient', patient_id=0) }}".replace('0', patientId);
+        });
+    }
+    
+    // Recherche en temps réel
+    var searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            var searchTerm = this.value.toLowerCase();
+            var rows = document.querySelectorAll('table tbody tr');
+            
+            rows.forEach(function(row) {
+                var text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    }
+    
+    // Confirmation avant suppression
+    var deleteForms = document.querySelectorAll('.delete-form');
+    deleteForms.forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer définitivement ce patient ? Cette action est irréversible.')) {
+                e.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

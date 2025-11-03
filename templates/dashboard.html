@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de bord{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Cartes de statistiques -->
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="stat-value">{{ stats.patients|default(0) }}</div>
+                    <div class="stat-label">Patients</div>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+            </div>
+            <div class="mt-3">
+                <a href="{{ url_for('patients') }}" class="btn btn-sm btn-outline-primary w-100">
+                    Voir la liste <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="stat-value">{{ stats.medecins|default(0) }}</div>
+                    <div class="stat-label">Médecins</div>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-activity"></i>
+                </div>
+            </div>
+            <div class="mt-3">
+                <a href="{{ url_for('medecins') }}" class="btn btn-sm btn-outline-primary w-100">
+                    Voir la liste <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="stat-value">{{ stats.lits_disponibles|default(0) }}</div>
+                    <div class="stat-label">Lits disponibles</div>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-hospital"></i>
+                </div>
+            </div>
+            <div class="mt-3">
+                <a href="{{ url_for('hospitalisations') }}" class="btn btn-sm btn-outline-primary w-100">
+                    Voir les lits <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between">
+                <div>
+                    <div class="stat-value">{{ stats.rdv_aujourdhui|default(0) }}</div>
+                    <div class="stat-label">RDV aujourd'hui</div>
+                </div>
+                <div class="stat-icon">
+                    <i class="bi bi-calendar-check"></i>
+                </div>
+            </div>
+            <div class="mt-3">
+                <a href="{{ url_for('rendez_vous') }}" class="btn btn-sm btn-outline-primary w-100">
+                    Voir l'agenda <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Rendez-vous à venir -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">Rendez-vous à venir</h6>
+                <a href="{{ url_for('rendez_vous') }}" class="btn btn-sm btn-link">Voir tout</a>
+            </div>
+            <div class="card-body p-0">
+                {% if rdv_a_venir %}
+                    <div class="list-group list-group-flush">
+                        {% for rdv in rdv_a_venir %}
+                        <div class="list-group-item border-0">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3 text-center" style="min-width: 60px;">
+                                    <div class="text-muted small">{{ rdv.date_heure|time('H:i') }}</div>
+                                    <div class="fw-bold">{{ rdv.date_heure|date('d/m') }}</div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h6 class="mb-0">{{ rdv.patient.prenom }} {{ rdv.patient.nom }}</h6>
+                                        <span class="badge {% if rdv.statut == 'planifie' %}badge-primary{% elif rdv.statut == 'confirme' %}badge-success{% else %}badge-warning{% endif %}">
+                                            {{ rdv.statut|capitalize }}
+                                        </span>
+                                    </div>
+                                    <p class="mb-0 text-muted small">
+                                        <i class="bi bi-person-badge me-1"></i> Dr. {{ rdv.medecin.prenom }} {{ rdv.medecin.nom }}
+                                    </p>
+                                    {% if rdv.motif %}
+                                    <p class="mb-0 small text-truncate" style="max-width: 250px;" 
+                                       data-bs-toggle="tooltip" title="{{ rdv.motif }}">
+                                        <i class="bi bi-chat-left-text me-1"></i> {{ rdv.motif }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center p-4 text-muted">
+                        <i class="bi bi-calendar-x fs-1"></i>
+                        <p class="mt-2 mb-0">Aucun rendez-vous à venir</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Hospitalisations en cours -->
+    <div class="col-lg-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold">Hospitalisations en cours</h6>
+                <a href="{{ url_for('hospitalisations') }}" class="btn btn-sm btn-link">Voir tout</a>
+            </div>
+            <div class="card-body p-0">
+                {% if hospitalisations %}
+                    <div class="list-group list-group-flush">
+                        {% for hosp in hospitalisations %}
+                        <div class="list-group-item border-0">
+                            <div class="d-flex align-items-center">
+                                <div class="me-3 text-center" style="min-width: 60px;">
+                                    <div class="text-muted small">J+{{ (now - hosp.date_admission).days }}</div>
+                                    <div class="badge bg-light text-dark">Lit {{ hosp.lit.numero }}</div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <h6 class="mb-0">{{ hosp.patient.prenom }} {{ hosp.patient.nom }}</h6>
+                                        <span class="badge {% if hosp.statut == 'en_cours' %}badge-primary{% else %}badge-success{% endif %}">
+                                            {{ hosp.statut|replace('_', ' ')|title }}
+                                        </span>
+                                    </div>
+                                    <p class="mb-0 text-muted small">
+                                        <i class="bi bi-person-badge me-1"></i> Dr. {{ hosp.medecin.prenom }} {{ hosp.medecin.nom }}
+                                    </p>
+                                    <p class="mb-0 small">
+                                        <span class="text-muted">Entrée:</span> 
+                                        <span class="fw-medium">{{ hosp.date_admission|datetimeformat('dd/MM/yyyy') }}</span>
+                                    </p>
+                                    {% if hosp.diagnostic %}
+                                    <p class="mb-0 small text-truncate" style="max-width: 250px;" 
+                                       data-bs-toggle="tooltip" title="{{ hosp.diagnostic }}">
+                                        <i class="bi bi-clipboard-pulse me-1"></i> {{ hosp.diagnostic }}
+                                    </p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center p-4 text-muted">
+                        <i class="bi bi-hospital fs-1"></i>
+                        <p class="mt-2 mb-0">Aucune hospitalisation en cours</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Graphique des statistiques (exemple avec Chart.js)
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialisation des tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+    
+    // Vous pouvez ajouter ici l'initialisation de graphiques avec Chart.js
+    // Exemple :
+    /*
+    var ctx = document.getElementById('statisticsChart').getContext('2d');
+    var myChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin'],
+            datasets: [{
+                label: 'Patients',
+                data: [12, 19, 3, 5, 2, 3],
+                borderColor: '#1a76d1',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: 'Nouveaux patients par mois'
+                }
+            }
+        }
+    });
+    */
+});
+</script>
+{% endblock %}
